@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { getPlatformProxy } from "wrangler";
 import worker, { type Env } from "../src/index";
@@ -14,7 +14,9 @@ let attachError: string | null;
 beforeAll(async () => {
   proxy = await getPlatformProxy<Env>({ persist: false });
   env = { DB: proxy.env.DB, WORKER_NAME: "cf-redirector", ADMIN_HOST: "redirector.example.com", CF_API_TOKEN: "test" };
-  await env.DB.prepare(readFileSync("migrations/0001_redirects.sql", "utf8").replace(/;\s*$/, "")).run();
+  for (const file of readdirSync("migrations").sort()) {
+    await env.DB.prepare(readFileSync(`migrations/${file}`, "utf8").replace(/;\s*$/, "")).run();
+  }
 });
 afterAll(() => proxy.dispose());
 
@@ -64,6 +66,7 @@ test("adds a hostname, redirects it and counts visits", async () => {
 
   const state = (await (await api("GET", "state")).json()) as any;
   expect(state.redirects[0].hits).toBe(1);
+  expect(state.redirects[0].last_visit).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
   expect(state.zones).toEqual(["example.com"]);
 });
 

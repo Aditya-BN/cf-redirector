@@ -6,6 +6,9 @@ export interface Redirect {
   keep_query: number;
   enabled: number;
   hits: number;
+  /** UTC, as SQLite writes it: "YYYY-MM-DD HH:MM:SS". */
+  last_visit: string | null;
+  created_at: string;
 }
 
 export type Settings = Pick<Redirect, "target" | "status" | "keep_path" | "keep_query" | "enabled">;

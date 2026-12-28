@@ -33,7 +33,7 @@ async function redirect(request: Request, url: URL, env: Env, ctx: Ctx): Promise
   if (!rule) return new Response("Nothing here.\n", { status: 404 });
   if (request.method === "GET") {
     ctx.waitUntil(
-      env.DB.prepare("UPDATE redirects SET hits = hits + 1 WHERE host = ?").bind(rule.host).run(),
+      env.DB.prepare("UPDATE redirects SET hits = hits + 1, last_visit = CURRENT_TIMESTAMP WHERE host = ?").bind(rule.host).run(),
     );
   }
   return new Response(null, { status: rule.status, headers: { Location: buildLocation(rule, url) } });
