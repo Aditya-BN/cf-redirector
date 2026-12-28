@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cf-redirector",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-18",
+  // The admin page lives on the workers.dev address. Protect that hostname with
+  // Cloudflare Access. Do NOT protect the whole Worker, or visitors to your
+  // redirects would have to sign in too.
+  "workers_dev": true,
+  "preview_urls": false,
+  // Don't add `routes` with `custom_domain` here. The admin page attaches custom
+  // domains itself, and Wrangler removes any that are not in this list on deploy.
+  "vars": { "WORKER_NAME": "cf-redirector" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "cf-redirector", "migrations_dir": "migrations" }
+  ],
+  "observability": { "enabled": true },
+  // Local sign-in for `wrangler dev` only. Remove it to try the signed-out view.
+  "access": { "dev": { "aud": "local", "identity": { "email": "you@example.com" } } }
+}

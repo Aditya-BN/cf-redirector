@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Redirects</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23046a43'/%3E%3Cpath d='M7 16h15m-6-7 7 7-7 7' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style nonce="__NONCE__">
+:root {
+  color-scheme: light dark;
+  --road: light-dark(#e6e9e7, #17191b);
+  --ink: light-dark(#17201b, #e9edea);
+  --dim: light-dark(#536059, #9aa69f);
+  --field: light-dark(#fff, #23272a);
+  --line: light-dark(#a9b3ad, #4a5350);
+  --sign: #046a43;
+  --works: #f29a1f;
+  --bad: light-dark(#a8201a, #ff8f85);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--road); color: var(--ink); font: 400 1rem/1.45 Overpass, "Segoe UI", system-ui, sans-serif; }
+main { max-width: 56rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; }
+h1 { font-size: 2rem; font-weight: 800; margin: 0; letter-spacing: -.01em; }
+#who { color: var(--dim); font-size: .9rem; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--works); outline-offset: 2px; }
+
+form { margin: 1.75rem 0 2.5rem; display: grid; gap: 1rem; }
+.route { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1rem; }
+label > span, .label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .3rem; }
+input:not([type=checkbox]), select { width: 100%; min-height: 2.75rem; padding: .5rem .7rem; background: var(--field); border: 1px solid var(--line); border-radius: 6px; }
+.host { display: flex; }
+.host input { border-radius: 6px 0 0 6px !important; min-width: 0; }
+.host select { border-radius: 0 6px 6px 0; border-left: 0; width: auto; max-width: 60%; }
+.options { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; }
+.options select { width: auto; }
+.check { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
+.check input { width: 1.15rem; height: 1.15rem; accent-color: var(--sign); margin: 0; }
+.check span { margin: 0; font-weight: 400; font-size: 1rem; }
+.primary { background: var(--sign); color: #fff; font-weight: 600; border: 0; border-radius: 6px; min-height: 2.75rem; padding: .5rem 1.2rem; margin-left: auto; }
+.primary:disabled { opacity: .55; cursor: progress; }
+.plain { background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; min-height: 2.75rem; }
+#note { margin: 0; min-height: 1.45em; }
+#note.bad, #problem { color: var(--bad); }
+#problem { margin: 1rem 0 0; font-weight: 600; }
+
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
+.sign { background: var(--sign); color: #fff; border-radius: 12px; padding: 5px; }
+.face { border: 2px solid #fff; border-radius: 8px; padding: .9rem 1.1rem .6rem; }
+.from { font-size: 1.45rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.to { display: flex; gap: .6rem; align-items: center; margin-top: .3rem; }
+.to svg { flex: none; width: 1.5rem; }
+.to a { color: inherit; overflow-wrap: anywhere; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; margin-top: .4rem; font-size: .9rem; }
+.foot button { background: none; border: 0; padding: 0 .1rem; margin-left: 1rem; min-height: 2.5rem; font-weight: 600; }
+.foot button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.foot div { margin-left: -1rem; }
+.off { background: var(--works); color: #1b1200; }
+.off .face { border-color: #1b1200; }
+.empty { color: var(--dim); }
+@media (max-width: 40rem) {
+  .route { grid-template-columns: minmax(0, 1fr); }
+  .primary { margin-left: 0; }
+  main { padding-top: 1.5rem; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Redirects</h1><div id="who"></div></header>
+  <p id="problem" role="alert" hidden></p>
+
+  <form id="form">
+    <div class="route">
+      <div>
+        <label class="label" for="name">When someone visits</label>
+        <div class="host">
+          <input id="name" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="blank for the bare domain">
+          <select id="zone" aria-label="Domain"></select>
+        </div>
+      </div>
+      <label><span>Send them to</span>
+        <input id="target" type="url" required autocomplete="off" placeholder="https://"></label>
+    </div>
+    <div class="options">
+      <select id="status" aria-label="Redirect type">
+        <option value="302">Temporary (302)</option>
+        <option value="301">Permanent (301)</option>
+      </select>
+      <label class="check"><input id="keep_path" type="checkbox"><span>Keep the path</span></label>
+      <label class="check"><input id="keep_query" type="checkbox"><span>Keep the query string</span></label>
+      <button class="plain" id="cancel" type="button" hidden>Cancel</button>
+      <button class="primary" id="save">Add redirect</button>
+    </div>
+    <p id="note" role="status"></p>
+  </form>
+
+  <ul id="list"></ul>
+</main>
+
+<script nonce="__NONCE__">
+const $ = (id) => document.getElementById(id);
+let state = { redirects: [], zones: [] };
+let editing = null;
+
+async function api(method, path, body) {
+  const res = await fetch("/api/" + path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body && JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => null);
+  if (!data) throw new Error("No answer from the Worker. Reload the page, since you may have been signed out.");
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+
+function note(text, bad) {
+  $("note").textContent = text;
+  $("note").className = bad ? "bad" : "";
+}
+
+function el(tag, props, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function arrow() {
+  const t = document.createElement("template");
+  t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h18M12 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>';
+  return t.content.firstChild;
+}
+
+function sign(r) {
+  const facts = [
+    r.enabled ? null : "Paused",
+    r.hits === 1 ? "1 visit" : r.hits.toLocaleString() + " visits",
+    r.status === 301 ? "permanent" : "temporary",
+    r.keep_path ? "keeps path" : null,
+    r.keep_query ? "keeps query" : null,
+  ].filter(Boolean).join(", ");
+
+  const toggle = el("button", { type: "button", textContent: r.enabled ? "Pause" : "Resume" });
+  toggle.onclick = () => run(toggle, async () => {
+    await api("PUT", "redirects/" + r.host, { ...r, enabled: !r.enabled });
+    return r.host + (r.enabled ? " is paused." : " is back on.");
+  });
+  const edit = el("button", { type: "button", textContent: "Edit" });
+  edit.onclick = () => startEdit(r);
+  const remove = el("button", { type: "button", textContent: "Remove" });
+  remove.onclick = () => {
+    if (remove.dataset.sure) {
+      return run(remove, async () => {
+        await api("DELETE", "redirects/" + r.host);
+        if (editing === r.host) stopEdit();
+        return r.host + " is removed.";
+      });
+    }
+    remove.dataset.sure = "1";
+    remove.textContent = "Really remove?";
+    remove.onblur = () => { delete remove.dataset.sure; remove.textContent = "Remove"; };
+  };
+  for (const b of [toggle, edit, remove]) b.setAttribute("aria-description", r.host);
+
+  return el("li", { className: r.enabled ? "sign" : "sign off" },
+    el("div", { className: "face" },
+      el("div", { className: "from", textContent: r.host }),
+      el("div", { className: "to" }, arrow(),
+        el("a", { href: r.target, target: "_blank", rel: "noreferrer", textContent: r.target.replace(/^https:\/\//, "") })),
+      el("div", { className: "foot" }, el("span", { textContent: facts }), el("div", {}, toggle, edit, remove))));
+}
+
+function render() {
+  $("who").textContent = state.email || "";
+  $("problem").hidden = !state.problem;
+  $("problem").textContent = state.problem || "";
+  const chosen = $("zone").value;
+  $("zone").replaceChildren(...state.zones.map((z) => el("option", { value: z, textContent: "." + z })));
+  if (state.zones.includes(chosen)) $("zone").value = chosen;
+  $("list").replaceChildren(...(state.redirects.length
+    ? state.redirects.map(sign)
+    : [el("li", { className: "empty", textContent: "No redirects yet. The first one you add shows up here." })]));
+}
+
+async function load() {
+  state = await api("GET", "state");
+  render();
+}
+
+async function run(button, action) {
+  button.disabled = true;
+  try {
+    const message = await action();
+    await load();
+    note(message);
+  } catch (e) {
+    note(e.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function startEdit(r) {
+  editing = r.host;
+  const zone = state.zones.filter((z) => r.host === z || r.host.endsWith("." + z)).sort((a, b) => b.length - a.length)[0];
+  if (zone) $("zone").value = zone;
+  $("name").value = zone ? r.host.slice(0, -zone.length).replace(/\.$/, "") : r.host;
+  $("name").disabled = $("zone").disabled = true;
+  $("target").value = r.target;
+  $("status").value = r.status;
+  $("keep_path").checked = r.keep_path;
+  $("keep_query").checked = r.keep_query;
+  $("save").textContent = "Save changes";
+  $("cancel").hidden = false;
+  note("Editing " + r.host);
+  $("target").focus();
+}
+
+function stopEdit() {
+  editing = null;
+  $("form").reset();
+  $("name").disabled = $("zone").disabled = false;
+  $("save").textContent = "Add redirect";
+  $("cancel").hidden = true;
+  note("");
+}
+
+$("cancel").onclick = stopEdit;
+$("form").onsubmit = (event) => {
+  event.preventDefault();
+  const settings = {
+    target: $("target").value,
+    status: Number($("status").value),
+    keep_path: $("keep_path").checked,
+    keep_query: $("keep_query").checked,
+  };
+  run($("save"), async () => {
+    if (editing) {
+      const host = editing;
+      const current = state.redirects.find((r) => r.host === host);
+      await api("PUT", "redirects/" + host, { ...settings, enabled: !!current?.enabled });
+      stopEdit();
+      return host + " is updated.";
+    }
+    note("Asking Cloudflare for the DNS record and certificate…");
+    const host = [$("name").value.trim(), $("zone").value].filter(Boolean).join(".");
+    await api("POST", "redirects", { ...settings, host });
+    stopEdit();
+    return host + " is up. A new hostname can take a few minutes to get its certificate.";
+  });
+};
+
+load().catch((e) => note(e.message, true));
+</script>
+</body>
+</html>
