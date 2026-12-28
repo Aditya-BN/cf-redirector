@@ -31,6 +31,9 @@ export function buildLocation(rule: Redirect, requestUrl: URL): string {
   return to.href;
 }
 
+/** Schemes that run code or read local content, so they are never a sensible destination. */
+const BLOCKED = new Set(["javascript:", "data:", "vbscript:", "file:", "blob:", "about:"]);
+
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 
 export function parseHost(input: unknown): string {
@@ -47,10 +50,10 @@ export function parseSettings(body: Record<string, unknown>, host: string): Sett
   try {
     target = new URL(String(body.target ?? "").trim());
   } catch {
-    throw new UserError("The destination must be a full URL, such as https://example.com.");
+    throw new UserError("The destination must be a full address, such as https://example.com or mailto:me@example.com.");
   }
-  if (target.protocol !== "https:" && target.protocol !== "http:") {
-    throw new UserError("The destination must start with https:// or http://.");
+  if (BLOCKED.has(target.protocol)) {
+    throw new UserError(`A redirect can't go to a ${target.protocol} address.`);
   }
   if (target.hostname === host) {
     throw new UserError("The destination is the same hostname, so it would redirect forever.");

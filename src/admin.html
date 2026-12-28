@@ -33,9 +33,11 @@ form { margin: 1.75rem 0 2.5rem; display: grid; gap: 1rem; }
 .route { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1rem; }
 label > span, .label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .3rem; }
 input:not([type=checkbox]), select { width: 100%; min-height: 2.75rem; padding: .5rem .7rem; background: var(--field); border: 1px solid var(--line); border-radius: 6px; }
-.host { display: flex; }
-.host input { border-radius: 6px 0 0 6px !important; min-width: 0; }
-.host select { border-radius: 0 6px 6px 0; border-left: 0; width: auto; max-width: 60%; }
+.joined { display: flex; }
+.joined > * { min-width: 0; }
+.joined > :first-child:not(:last-child) { border-radius: 6px 0 0 6px; }
+.joined > :last-child:not(:first-child) { border-radius: 0 6px 6px 0; border-left: 0; }
+.joined select { width: auto; max-width: 60%; flex: none; }
 .options { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; }
 .options select { width: auto; }
 .check { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
@@ -85,13 +87,22 @@ dd a { color: inherit; text-underline-offset: 3px; }
     <div class="route">
       <div>
         <label class="label" for="name">When someone visits</label>
-        <div class="host">
+        <div class="joined">
           <input id="name" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="blank for the bare domain">
           <select id="zone" aria-label="Domain"></select>
         </div>
       </div>
-      <label><span>Send them to</span>
-        <input id="target" type="url" required autocomplete="off" placeholder="https://"></label>
+      <div>
+        <label class="label" for="target">Send them to</label>
+        <div class="joined">
+          <select id="scheme" aria-label="Start of the destination address">
+            <option>https://</option>
+            <option>http://</option>
+            <option value="">other</option>
+          </select>
+          <input id="target" inputmode="url" required autocomplete="off" autocapitalize="none" spellcheck="false">
+        </div>
+      </div>
     </div>
     <div class="options">
       <select id="status" aria-label="Redirect type">
@@ -245,13 +256,31 @@ async function run(button, action) {
   }
 }
 
+// Puts an address in the form, with its http(s):// part in the dropdown.
+function setTarget(address) {
+  const [, scheme = "", rest] = address.match(/^(https?:\/\/)?(.*)$/is);
+  $("scheme").value = scheme.toLowerCase();
+  $("target").value = rest;
+  hint();
+}
+
+function hint() {
+  $("target").placeholder = $("scheme").value ? "example.com/page" : "mailto:me@example.com";
+}
+$("scheme").onchange = hint;
+$("target").oninput = () => {
+  // A pasted full address picks its own dropdown option.
+  const text = $("target").value.trimStart();
+  if (/^([a-z][a-z0-9+.-]*:\/\/|(mailto|tel|sms):)/i.test(text)) setTarget(text);
+};
+
 function startEdit(r) {
   editing = r.host;
   const zone = state.zones.filter((z) => r.host === z || r.host.endsWith("." + z)).sort((a, b) => b.length - a.length)[0];
   if (zone) $("zone").value = zone;
   $("name").value = zone ? r.host.slice(0, -zone.length).replace(/\.$/, "") : r.host;
   $("name").disabled = $("zone").disabled = true;
-  $("target").value = r.target;
+  setTarget(r.target);
   $("status").value = r.status;
   $("keep_path").checked = r.keep_path;
   $("keep_query").checked = r.keep_query;
@@ -264,6 +293,7 @@ function startEdit(r) {
 function stopEdit() {
   editing = null;
   $("form").reset();
+  hint();
   $("name").disabled = $("zone").disabled = false;
   $("save").textContent = "Add redirect";
   $("cancel").hidden = true;
@@ -274,7 +304,7 @@ $("cancel").onclick = stopEdit;
 $("form").onsubmit = (event) => {
   event.preventDefault();
   const settings = {
-    target: $("target").value,
+    target: $("scheme").value + $("target").value.trim(),
     status: Number($("status").value),
     keep_path: $("keep_path").checked,
     keep_query: $("keep_query").checked,
@@ -295,6 +325,7 @@ $("form").onsubmit = (event) => {
   });
 };
 
+hint();
 load().catch((e) => note(e.message, true));
 </script>
 </body>

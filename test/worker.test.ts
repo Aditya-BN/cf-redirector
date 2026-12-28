@@ -77,6 +77,11 @@ test("can keep the path and query", async () => {
   expect(res.headers.get("Location")).toBe("https://dest.test/x/a/b?k=0&c=1");
 });
 
+test("can redirect to other kinds of address", async () => {
+  await add({ target: "mailto:me@example.com", keep_path: true });
+  expect((await send("https://go.example.com/a")).headers.get("Location")).toBe("mailto:me@example.com");
+});
+
 test("pausing stops the redirect, and removing detaches the hostname", async () => {
   await add({});
   await api("PUT", "redirects/go.example.com", { target: "https://dest.test", enabled: false });
@@ -101,6 +106,7 @@ test("leaves nothing behind when Cloudflare refuses the hostname", async () => {
 
 test.each([
   [{ target: "javascript:alert(1)" }],
+  [{ target: "data:text/html,hi" }],
   [{ target: "dest.test" }],
   [{ target: "https://go.example.com/loop" }],
   [{ host: "go.elsewhere.com" }],
