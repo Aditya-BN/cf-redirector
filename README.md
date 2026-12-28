@@ -7,12 +7,12 @@ becomes a [custom domain](https://developers.cloudflare.com/workers/configuratio
 of one Worker, so Cloudflare creates and removes its DNS record and certificate for you.
 
 - **Redirects:** the Worker looks up the visited hostname in D1, counts the visit and redirects.
-- **Admin page:** served on the Worker's `workers.dev` address, behind Cloudflare Access. You can add,
+- **Admin page:** served on the hostname in `ADMIN_HOST`, behind Cloudflare Access. You can add,
   edit, pause and remove redirects there. Without Access in front, it refuses everyone.
 
 ## Set up
 
-1. Deploy, which also creates the D1 database, then create the table:
+1. Set `ADMIN_HOST` in `wrangler.jsonc` to the hostname you want for the admin page. Then deploy, which also creates the D1 database, then create the table:
 
    ```sh
    npm install
@@ -20,9 +20,9 @@ of one Worker, so Cloudflare creates and removes its DNS record and certificate 
    npx wrangler d1 migrations apply DB --remote
    ```
 
-2. In Zero Trust, add a self-hosted Access application for the exact hostname
-   `cf-redirector.<your-subdomain>.workers.dev` and allow your email. Protect only that hostname. Protecting
-   the whole Worker would make visitors to your redirects sign in too.
+2. In Zero Trust, add a self-hosted Access application for the exact `ADMIN_HOST` hostname and allow your
+   email. Protect only that hostname. Protecting the whole Worker would make visitors to your redirects sign
+   in too. Then add the same hostname as a custom domain in the Worker's **Settings > Domains & Routes**.
 
 3. [Create an API token](https://dash.cloudflare.com/profile/api-tokens) with **Account / Workers Scripts / Edit**
    and **Zone / Zone / Read**, limited to the account and domains you want to redirect. Then store it:

@@ -5,6 +5,8 @@ import { buildLocation, parseHost, parseSettings, UserError, type Redirect } fro
 export interface Env {
   DB: D1Database;
   WORKER_NAME: string;
+  /** The hostname that serves the admin page. Every other hostname is treated as a redirect. */
+  ADMIN_HOST: string;
   /** Secret. See the README for the permissions it needs. */
   CF_API_TOKEN?: string;
 }
@@ -15,12 +17,12 @@ interface Access {
 }
 type Ctx = ExecutionContext & { access?: Access };
 
-const isAdminHost = (host: string) => host.endsWith(".workers.dev") || host === "localhost" || host === "127.0.0.1";
+const isAdminHost = (host: string, env: Env) => host === env.ADMIN_HOST || host === "localhost" || host === "127.0.0.1";
 
 export default {
   async fetch(request: Request, env: Env, ctx: Ctx): Promise<Response> {
     const url = new URL(request.url);
-    return isAdminHost(url.hostname) ? admin(request, url, env, ctx) : redirect(request, url, env, ctx);
+    return isAdminHost(url.hostname, env) ? admin(request, url, env, ctx) : redirect(request, url, env, ctx);
   },
 };
 
@@ -80,6 +82,7 @@ async function api(request: Request, url: URL, env: Env, access: Access): Promis
   if (url.pathname === "/api/redirects" && method === "POST") {
     const body = await readJson(request);
     const host = parseHost(body.host);
+    if (host === env.ADMIN_HOST) throw new UserError("That hostname is this page, so it can't be a redirect.");
     const s = parseSettings(body, host);
     const zone = zoneFor(host, await listZones(env.CF_API_TOKEN));
     const added = await env.DB.prepare(

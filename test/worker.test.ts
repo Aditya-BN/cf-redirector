@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { getPlatformProxy } from "wrangler";
 import worker, { type Env } from "../src/index";
 
-const ADMIN = "https://cf-redirector.example.workers.dev";
+const ADMIN = "https://redirector.example.com";
 const zone = { id: "z1", name: "example.com", account: { id: "a1" } };
 
 let proxy: Awaited<ReturnType<typeof getPlatformProxy<Env>>>;
@@ -13,7 +13,7 @@ let attachError: string | null;
 
 beforeAll(async () => {
   proxy = await getPlatformProxy<Env>({ persist: false });
-  env = { DB: proxy.env.DB, WORKER_NAME: "cf-redirector", CF_API_TOKEN: "test" };
+  env = { DB: proxy.env.DB, WORKER_NAME: "cf-redirector", ADMIN_HOST: "redirector.example.com", CF_API_TOKEN: "test" };
   await env.DB.prepare(readFileSync("migrations/0001_redirects.sql", "utf8").replace(/;\s*$/, "")).run();
 });
 afterAll(() => proxy.dispose());
@@ -103,6 +103,7 @@ test.each([
   [{ host: "go.elsewhere.com" }],
   [{ host: "bad host.example.com" }],
   [{ status: 200 }],
+  [{ host: "redirector.example.com" }],
 ])("rejects %o", async (body) => {
   expect((await add(body)).status).toBe(400);
 });
@@ -111,6 +112,12 @@ test("rejects a duplicate and keeps the original", async () => {
   await add({});
   expect((await add({ target: "https://other.test" })).status).toBe(409);
   expect((await send("https://go.example.com/")).headers.get("Location")).toBe("https://dest.test/x");
+});
+
+test("the admin page is only on its own hostname", async () => {
+  expect((await send(ADMIN + "/")).status).toBe(200);
+  expect((await send("https://cf-redirector.example.workers.dev/")).status).toBe(404);
+  expect((await send("https://go.example.com/api/state")).status).toBe(404);
 });
 
 test("the admin side is closed without Access, and to other sites", async () => {
